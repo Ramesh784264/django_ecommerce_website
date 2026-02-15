@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - ShopHub{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Product Image -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                {% else %}
+                    <div class="bg-secondary d-flex align-items-center justify-content-center" style="height: 500px;">
+                        <i class="fas fa-image fa-5x text-white"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <h1 class="mb-3">{{ product.name }}</h1>
+            
+            <!-- Rating -->
+            <div class="mb-3">
+                {% if average_rating %}
+                    <span class="text-warning">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= average_rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </span>
+                    <span class="text-muted">({{ reviews.count }} review{{ reviews.count|pluralize }})</span>
+                {% else %}
+                    <span class="text-muted">No reviews yet</span>
+                {% endif %}
+            </div>
+            
+            <!-- Price -->
+            <div class="mb-4">
+                {% if product.discount_price %}
+                    <h2 class="product-price mb-2">${{ product.discount_price }}</h2>
+                    <p class="text-muted">
+                        <span class="discount-price">${{ product.price }}</span>
+                        <span class="badge bg-danger ms-2">{{ product.get_discount_percentage }}% OFF</span>
+                    </p>
+                {% else %}
+                    <h2 class="product-price">${{ product.price }}</h2>
+                {% endif %}
+            </div>
+            
+            <!-- Stock Status -->
+            <div class="mb-4">
+                {% if product.is_in_stock %}
+                    <span class="badge bg-success">
+                        <i class="fas fa-check"></i> In Stock ({{ product.stock }} available)
+                    </span>
+                {% else %}
+                    <span class="badge bg-danger">
+                        <i class="fas fa-times"></i> Out of Stock
+                    </span>
+                {% endif %}
+            </div>
+            
+            <!-- Description -->
+            <div class="mb-4">
+                <h5>Description</h5>
+                <p>{{ product.description }}</p>
+            </div>
+            
+            <!-- Add to Cart -->
+            {% if product.is_in_stock %}
+            <form action="{% url 'cart_add' product.id %}" method="post" class="mb-4">
+                {% csrf_token %}
+                <div class="row g-3 align-items-center">
+                    <div class="col-auto">
+                        <label for="quantity" class="col-form-label">Quantity:</label>
+                    </div>
+                    <div class="col-auto">
+                        <input type="number" name="quantity" id="quantity" class="form-control" value="1" min="1" max="{{ product.stock }}" style="width: 80px;">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-cart-plus"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+                <input type="hidden" name="next" value="{{ request.path }}">
+            </form>
+            {% endif %}
+            
+            <!-- Wishlist -->
+            {% if user.is_authenticated %}
+            <form action="{% url 'wishlist_add' product.id %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="fas fa-heart"></i> Add to Wishlist
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Reviews Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">Customer Reviews</h3>
+            
+            <!-- Add Review Form -->
+            {% if user.is_authenticated %}
+                {% if not user_review %}
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Write a Review</h5>
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                {{ form.rating.label_tag }}
+                                {{ form.rating }}
+                            </div>
+                            <div class="mb-3">
+                                {{ form.comment.label_tag }}
+                                {{ form.comment }}
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit Review</button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-info">
+                    <a href="{% url 'login' %}?next={{ request.path }}">Login</a> to write a review.
+                </div>
+            {% endif %}
+            
+            <!-- Review List -->
+            {% if reviews %}
+                {% for review in reviews %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="card-subtitle mb-2">{{ review.user.username }}</h6>
+                            <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-warning">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= review.rating %}
+                                        <i class="fas fa-star"></i>
+                                    {% else %}
+                                        <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                        <p class="card-text">{{ review.comment }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No reviews yet. Be the first to review this product!</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
